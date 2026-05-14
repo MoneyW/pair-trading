@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pair Trading Analyzer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080c10;
+    --panel: #0d1219;
+    --border: #1a2535;
+    --accent: #00e5c3;
+    --accent2: #ff6b35;
+    --accent3: #7c5cbf;
+    --text: #c8d8e8;
+    --muted: #4a6080;
+    --green: #00c896;
+    --red: #ff4560;
+  }
+
+- { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Syne’, sans-serif;
+min-height: 100vh;
+background-image:
+radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,229,195,0.04) 0%, transparent 70%),
+radial-gradient(ellipse 50% 30% at 20% 80%, rgba(124,92,191,0.05) 0%, transparent 60%);
+}
+
+header {
+padding: 20px 32px 16px;
+border-bottom: 1px solid var(–border);
+display: flex;
+align-items: center;
+gap: 16px;
+}
+
+.logo-mark {
+width: 36px; height: 36px;
+background: var(–accent);
+clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+flex-shrink: 0;
+}
+
+header h1 {
+font-size: 1.3rem;
+font-weight: 800;
+letter-spacing: 0.05em;
+color: #fff;
+}
+
+header span {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.65rem;
+color: var(–accent);
+background: rgba(0,229,195,0.08);
+padding: 2px 8px;
+border-radius: 3px;
+border: 1px solid rgba(0,229,195,0.2);
+letter-spacing: 0.1em;
+}
+
+.layout {
+display: grid;
+grid-template-columns: 300px 1fr;
+gap: 0;
+height: calc(100vh - 73px);
+}
+
+.sidebar {
+border-right: 1px solid var(–border);
+padding: 20px 16px;
+overflow-y: auto;
+display: flex;
+flex-direction: column;
+gap: 20px;
+}
+
+.section-label {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.6rem;
+color: var(–muted);
+letter-spacing: 0.15em;
+text-transform: uppercase;
+margin-bottom: 10px;
+display: flex;
+align-items: center;
+gap: 8px;
+}
+
+.section-label::after {
+content: ‘’;
+flex: 1;
+height: 1px;
+background: var(–border);
+}
+
+.input-group {
+display: flex;
+flex-direction: column;
+gap: 6px;
+}
+
+label {
+font-size: 0.72rem;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+}
+
+select, input {
+background: var(–panel);
+border: 1px solid var(–border);
+color: var(–text);
+padding: 8px 10px;
+border-radius: 6px;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.75rem;
+width: 100%;
+transition: border-color 0.2s;
+appearance: none;
+-webkit-appearance: none;
+}
+
+select:focus, input:focus {
+outline: none;
+border-color: var(–accent);
+box-shadow: 0 0 0 2px rgba(0,229,195,0.1);
+}
+
+.symbol-row {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 8px;
+}
+
+.coin-badge {
+display: flex;
+flex-direction: column;
+gap: 6px;
+background: var(–panel);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 10px;
+position: relative;
+}
+
+.coin-badge.x-axis { border-top: 2px solid var(–accent2); }
+.coin-badge.y-axis { border-top: 2px solid var(–accent); }
+
+.coin-badge .axis-tag {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.6rem;
+font-weight: 700;
+letter-spacing: 0.1em;
+}
+
+.coin-badge.x-axis .axis-tag { color: var(–accent2); }
+.coin-badge.y-axis .axis-tag { color: var(–accent); }
+
+.coin-badge select, .coin-badge input {
+background: transparent;
+border: 1px solid var(–border);
+padding: 5px 8px;
+font-size: 0.72rem;
+}
+
+.tf-grid {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 5px;
+}
+
+.tf-btn {
+background: var(–panel);
+border: 1px solid var(–border);
+color: var(–muted);
+padding: 6px 4px;
+border-radius: 5px;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.68rem;
+cursor: pointer;
+text-align: center;
+transition: all 0.15s;
+}
+
+.tf-btn:hover { border-color: var(–accent); color: var(–accent); }
+.tf-btn.active {
+background: rgba(0,229,195,0.12);
+border-color: var(–accent);
+color: var(–accent);
+font-weight: 700;
+}
+
+.date-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+input[type=“date”]::-webkit-calendar-picker-indicator {
+filter: invert(0.5) sepia(1) hue-rotate(120deg);
+cursor: pointer;
+}
+
+.run-btn {
+width: 100%;
+padding: 12px;
+background: var(–accent);
+color: var(–bg);
+border: none;
+border-radius: 8px;
+font-family: ‘Syne’, sans-serif;
+font-size: 0.85rem;
+font-weight: 800;
+letter-spacing: 0.08em;
+cursor: pointer;
+transition: all 0.2s;
+text-transform: uppercase;
+}
+
+.run-btn:hover { background: #00ffda; transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,229,195,0.3); }
+.run-btn:disabled { background: var(–muted); cursor: not-allowed; transform: none; box-shadow: none; }
+
+/* Stats panel */
+.stats-grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 6px;
+}
+
+.stat-card {
+background: var(–panel);
+border: 1px solid var(–border);
+border-radius: 6px;
+padding: 8px 10px;
+}
+
+.stat-card .stat-label {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.55rem;
+color: var(–muted);
+letter-spacing: 0.1em;
+text-transform: uppercase;
+margin-bottom: 3px;
+}
+
+.stat-card .stat-value {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.82rem;
+font-weight: 700;
+color: var(–accent);
+}
+
+/* Main chart area */
+.main-area {
+display: grid;
+grid-template-rows: 1fr auto;
+overflow: hidden;
+}
+
+.chart-container {
+position: relative;
+padding: 24px;
+display: flex;
+flex-direction: column;
+gap: 16px;
+}
+
+.chart-title {
+display: flex;
+align-items: center;
+justify-content: space-between;
+}
+
+.chart-title h2 {
+font-size: 0.9rem;
+font-weight: 600;
+color: #fff;
+letter-spacing: 0.03em;
+}
+
+.pair-label {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.7rem;
+color: var(–muted);
+}
+
+.pair-label .sym-x { color: var(–accent2); font-weight: 700; }
+.pair-label .sym-y { color: var(–accent); font-weight: 700; }
+
+#chartWrapper {
+position: relative;
+flex: 1;
+min-height: 0;
+}
+
+canvas { width: 100% !important; }
+
+/* Residual chart */
+.residual-area {
+border-top: 1px solid var(–border);
+padding: 16px 24px;
+height: 160px;
+}
+
+.residual-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+margin-bottom: 10px;
+}
+
+.residual-header h3 {
+font-size: 0.75rem;
+font-weight: 600;
+color: var(–text);
+letter-spacing: 0.05em;
+}
+
+.spread-info {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.65rem;
+color: var(–muted);
+}
+
+#residualWrapper { height: 100px; }
+
+/* Loading */
+.loading-overlay {
+position: absolute;
+inset: 0;
+background: rgba(8,12,16,0.85);
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 12px;
+z-index: 10;
+border-radius: 8px;
+}
+
+.spinner {
+width: 36px; height: 36px;
+border: 3px solid var(–border);
+border-top-color: var(–accent);
+border-radius: 50%;
+animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-text {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.7rem;
+color: var(–accent);
+letter-spacing: 0.1em;
+}
+
+.empty-state {
+position: absolute;
+inset: 0;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 12px;
+color: var(–muted);
+}
+
+.empty-icon {
+width: 60px; height: 60px;
+border: 2px dashed var(–border);
+border-radius: 50%;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 1.5rem;
+}
+
+.empty-state p {
+font-family: ‘Space Mono’, monospace;
+font-size: 0.68rem;
+letter-spacing: 0.08em;
+}
+
+.error-msg {
+background: rgba(255,69,96,0.1);
+border: 1px solid rgba(255,69,96,0.3);
+color: var(–red);
+padding: 10px 14px;
+border-radius: 6px;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.7rem;
+display: none;
+}
+
+/* Regression equation display */
+.eq-box {
+background: rgba(0,229,195,0.05);
+border: 1px solid rgba(0,229,195,0.15);
+border-radius: 6px;
+padding: 10px 14px;
+font-family: ‘Space Mono’, monospace;
+font-size: 0.75rem;
+color: var(–accent);
+text-align: center;
+display: none;
+}
+
+.eq-box span { color: var(–text); }
+
+scrollbar-width: thin;
+scrollbar-color: var(–border) transparent;
+.sidebar::-webkit-scrollbar { width: 4px; }
+.sidebar::-webkit-scrollbar-thumb { background: var(–border); border-radius: 2px; }
+
+.note {
+font-size: 0.62rem;
+color: var(–muted);
+font-family: ‘Space Mono’, monospace;
+line-height: 1.6;
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="logo-mark"></div>
+  <h1>PAIR TRADE ANALYZER</h1>
+  <span>SCATTER · REGRESSION</span>
+</header>
+
+<div class="layout">
+  <!-- Sidebar Controls -->
+  <div class="sidebar">
+
+```
+<div>
+  <div class="section-label">Exchange</div>
+  <div class="input-group">
+    <label>SOURCE</label>
+    <select id="exchange">
+      <option value="binance">Binance</option>
+      <option value="okx">OKX</option>
+    </select>
+  </div>
+</div>
+
+<div>
+  <div class="section-label">Instruments</div>
+  <div class="symbol-row">
+    <div class="coin-badge x-axis">
+      <div class="axis-tag">X — AXIS</div>
+      <label>Symbol</label>
+      <input type="text" id="symbolX" placeholder="BTC" value="BTC">
+      <label>Type</label>
+      <select id="typeX">
+        <option value="spot">Spot</option>
+        <option value="future">Future (Quarterly)</option>
+        <option value="perp" selected>Perpetual</option>
+      </select>
+    </div>
+    <div class="coin-badge y-axis">
+      <div class="axis-tag">Y — AXIS</div>
+      <label>Symbol</label>
+      <input type="text" id="symbolY" placeholder="ETH" value="ETH">
+      <label>Type</label>
+      <select id="typeY">
+        <option value="spot">Spot</option>
+        <option value="future">Future (Quarterly)</option>
+        <option value="perp" selected>Perpetual</option>
+      </select>
+    </div>
+  </div>
+  <p class="note" style="margin-top:6px">ใส่ชื่อเหรียญ เช่น BTC, ETH, SOL, XRP</p>
+</div>
+
+<div>
+  <div class="section-label">Timeframe</div>
+  <div class="tf-grid">
+    <div class="tf-btn" data-tf="1m">1m</div>
+    <div class="tf-btn" data-tf="5m">5m</div>
+    <div class="tf-btn" data-tf="15m">15m</div>
+    <div class="tf-btn active" data-tf="1h">1h</div>
+    <div class="tf-btn" data-tf="4h">4h</div>
+    <div class="tf-btn" data-tf="1d">1d</div>
+    <div class="tf-btn" data-tf="1w">1w</div>
+    <div class="tf-btn" data-tf="1M">1M</div>
+  </div>
+</div>
+
+<div>
+  <div class="section-label">Date Range</div>
+  <div class="date-row">
+    <div class="input-group">
+      <label>FROM</label>
+      <input type="date" id="dateFrom">
+    </div>
+    <div class="input-group">
+      <label>TO</label>
+      <input type="date" id="dateTo">
+    </div>
+  </div>
+  <p class="note" style="margin-top:6px">Limit: 1000 candles per call</p>
+</div>
+
+<div id="errorMsg" class="error-msg"></div>
+
+<button class="run-btn" id="runBtn" onclick="runAnalysis()">▶ ANALYZE PAIR</button>
+
+<div>
+  <div class="section-label">Regression Stats</div>
+  <div class="stats-grid" id="statsGrid">
+    <div class="stat-card">
+      <div class="stat-label">Slope (β)</div>
+      <div class="stat-value" id="statSlope">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Intercept (α)</div>
+      <div class="stat-value" id="statIntercept">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">R²</div>
+      <div class="stat-value" id="statR2">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Pearson r</div>
+      <div class="stat-value" id="statR">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Candles</div>
+      <div class="stat-value" id="statN">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Spread StdDev</div>
+      <div class="stat-value" id="statStd">—</div>
+    </div>
+  </div>
+</div>
+
+<div id="eqBox" class="eq-box">Y = <span id="eqText">—</span></div>
+```
+
+  </div>
+
+  <!-- Main Chart Area -->
+
+  <div class="main-area">
+    <div class="chart-container">
+      <div class="chart-title">
+        <h2>Price Space Scatter Plot</h2>
+        <div class="pair-label">
+          <span class="sym-x" id="labelX">X</span>
+          <span> vs </span>
+          <span class="sym-y" id="labelY">Y</span>
+        </div>
+      </div>
+      <div id="chartWrapper" style="height: calc(100vh - 350px);">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">📈</div>
+          <p>SELECT PAIR AND CLICK ANALYZE</p>
+        </div>
+        <div class="loading-overlay" id="loadingOverlay" style="display:none">
+          <div class="spinner"></div>
+          <div class="loading-text" id="loadingText">FETCHING DATA...</div>
+        </div>
+        <canvas id="scatterChart" style="display:none"></canvas>
+      </div>
+    </div>
+
+```
+<div class="residual-area">
+  <div class="residual-header">
+    <h3>RESIDUAL SPREAD (Y − Ŷ)</h3>
+    <div class="spread-info" id="currentSpread">—</div>
+  </div>
+  <div id="residualWrapper">
+    <canvas id="residualChart" style="display:none"></canvas>
+  </div>
+</div>
+```
+
+  </div>
+</div>
+
+<script>
+// ─── State ───────────────────────────────────────────────
+let selectedTf = '1h';
+let scatterChart = null;
+let residualChart = null;
+
+// ─── Init dates ──────────────────────────────────────────
+(function initDates() {
+  const now = new Date();
+  const past = new Date(now);
+  past.setDate(past.getDate() - 30);
+  document.getElementById('dateTo').value = now.toISOString().split('T')[0];
+  document.getElementById('dateFrom').value = past.toISOString().split('T')[0];
+})();
+
+// ─── TF Buttons ──────────────────────────────────────────
+document.querySelectorAll('.tf-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedTf = btn.dataset.tf;
+  });
+});
+
+// ─── Symbol resolution ───────────────────────────────────
+function buildBinanceSymbol(coin, type) {
+  coin = coin.toUpperCase().replace(/USDT$/, '').replace(/USD$/, '');
+  if (type === 'spot') return `${coin}USDT`;
+  if (type === 'perp') return `${coin}USDT`;
+  if (type === 'future') return `${coin}USDT`; // nearest quarterly
+  return `${coin}USDT`;
+}
+
+function buildOKXSymbol(coin, type) {
+  coin = coin.toUpperCase().replace(/-.*/, '');
+  if (type === 'spot') return `${coin}-USDT`;
+  if (type === 'perp') return `${coin}-USDT-SWAP`;
+  if (type === 'future') return `${coin}-USDT-FUTURES`;
+  return `${coin}-USDT`;
+}
+
+// ─── CORS Proxy wrapper ───────────────────────────────────
+// ลอง direct ก่อน ถ้าล้มเหลวใช้ proxy
+const PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://cors-anywhere.herokuapp.com/${url}`,
+];
+
+async function fetchWithProxy(url) {
+  // ลอง direct ก่อน
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(6000) });
+    if (r.ok) return r;
+  } catch (_) {}
+
+  // ลอง proxy ทีละตัว
+  for (const proxy of PROXIES) {
+    try {
+      const r = await fetch(proxy(url), { signal: AbortSignal.timeout(8000) });
+      if (r.ok) return r;
+    } catch (_) {}
+  }
+  throw new Error(`ไม่สามารถดึงข้อมูลได้ — ลอง proxy ทุกตัวแล้วล้มเหลว`);
+}
+
+// ─── Binance API ──────────────────────────────────────────
+async function fetchBinance(coin, type, tf, startMs, endMs) {
+  const symbol = buildBinanceSymbol(coin, type);
+  const limit = 1000;
+  let url;
+
+  if (type === 'spot') {
+    url = `https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${tf}&startTime=${startMs}&endTime=${endMs}&limit=${limit}`;
+  } else if (type === 'perp') {
+    url = `https://fapi.binance.com/fapi/v1/klines?symbol=${symbol}&interval=${tf}&startTime=${startMs}&endTime=${endMs}&limit=${limit}`;
+  } else {
+    url = `https://dapi.binance.com/dapi/v1/klines?symbol=${symbol}_PERP&interval=${tf}&startTime=${startMs}&endTime=${endMs}&limit=${limit}`;
+  }
+
+  const res = await fetchWithProxy(url);
+  if (!res.ok) throw new Error(`Binance: ${res.status} — symbol ${symbol} not found`);
+  const data = await res.json();
+  if (!Array.isArray(data) || !data.length) throw new Error(`Binance: ไม่มีข้อมูลสำหรับ ${symbol}`);
+  return data.map(k => ({ t: k[0], close: parseFloat(k[4]) }));
+}
+
+// ─── OKX API ─────────────────────────────────────────────
+function okxTf(tf) {
+  const map = { '1m':'1m','5m':'5m','15m':'15m','1h':'1H','4h':'4H','1d':'1D','1w':'1W','1M':'1M' };
+  return map[tf] || tf;
+}
+
+async function fetchOKX(coin, type, tf, startMs, endMs) {
+  const instId = buildOKXSymbol(coin, type);
+  const bar = okxTf(tf);
+
+  const url = `https://www.okx.com/api/v5/market/candles?instId=${instId}&bar=${bar}&before=${startMs}&after=${endMs}&limit=300`;
+  const res = await fetchWithProxy(url);
+  if (!res.ok) throw new Error(`OKX: ${res.status}`);
+  const json = await res.json();
+  if (json.code !== '0') throw new Error(`OKX: ${json.msg} — ${instId}`);
+  if (!json.data.length) throw new Error(`OKX: ไม่มีข้อมูลสำหรับ ${instId}`);
+  return json.data.reverse().map(k => ({ t: parseInt(k[0]), close: parseFloat(k[4]) }));
+}
+
+// ─── Align two series by timestamp ───────────────────────
+function alignSeries(seriesA, seriesB) {
+  const mapB = new Map(seriesB.map(d => [d.t, d.close]));
+  const aligned = [];
+  for (const a of seriesA) {
+    if (mapB.has(a.t)) {
+      aligned.push({ t: a.t, x: a.close, y: mapB.get(a.t) });
+    }
+  }
+  return aligned;
+}
+
+// ─── Linear Regression ───────────────────────────────────
+function linReg(points) {
+  const n = points.length;
+  let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0, sumY2 = 0;
+  for (const p of points) {
+    sumX += p.x; sumY += p.y;
+    sumXY += p.x * p.y;
+    sumX2 += p.x * p.x;
+    sumY2 += p.y * p.y;
+  }
+  const meanX = sumX / n, meanY = sumY / n;
+  const slope = (sumXY - n * meanX * meanY) / (sumX2 - n * meanX * meanX);
+  const intercept = meanY - slope * meanX;
+
+  // R²
+  let ssTot = 0, ssRes = 0;
+  for (const p of points) {
+    const pred = slope * p.x + intercept;
+    ssTot += (p.y - meanY) ** 2;
+    ssRes += (p.y - pred) ** 2;
+  }
+  const r2 = 1 - ssRes / ssTot;
+  const r = Math.sqrt(Math.abs(r2)) * Math.sign(slope);
+
+  // Residuals
+  const residuals = points.map(p => p.y - (slope * p.x + intercept));
+  const rMean = residuals.reduce((a, b) => a + b, 0) / n;
+  const rStd = Math.sqrt(residuals.map(v => (v - rMean) ** 2).reduce((a, b) => a + b, 0) / n);
+
+  return { slope, intercept, r2, r, residuals, rStd };
+}
+
+// ─── Error helper ─────────────────────────────────────────
+function showError(msg) {
+  const el = document.getElementById('errorMsg');
+  el.textContent = '⚠ ' + msg;
+  el.style.display = 'block';
+}
+
+function clearError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+// ─── Main Analysis ───────────────────────────────────────
+async function runAnalysis() {
+  clearError();
+  const exchange = document.getElementById('exchange').value;
+  const symX = document.getElementById('symbolX').value.trim();
+  const symY = document.getElementById('symbolY').value.trim();
+  const typeX = document.getElementById('typeX').value;
+  const typeY = document.getElementById('typeY').value;
+  const from = new Date(document.getElementById('dateFrom').value).getTime();
+  const to = new Date(document.getElementById('dateTo').value).getTime() + 86400000;
+
+  if (!symX || !symY) return showError('กรุณาระบุ Symbol ทั้งสองตัว');
+  if (from >= to) return showError('วันที่ From ต้องน้อยกว่า To');
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  document.getElementById('scatterChart').style.display = 'none';
+  document.getElementById('residualChart').style.display = 'none';
+
+  const setLoading = t => document.getElementById('loadingText').textContent = t;
+
+  try {
+    const fetcher = exchange === 'binance' ? fetchBinance : fetchOKX;
+
+    setLoading(`FETCHING ${symX.toUpperCase()}...`);
+    const dataX = await fetcher(symX, typeX, selectedTf, from, to);
+
+    setLoading(`FETCHING ${symY.toUpperCase()}...`);
+    const dataY = await fetcher(symY, typeY, selectedTf, from, to);
+
+    setLoading('ALIGNING & COMPUTING...');
+    const aligned = alignSeries(dataX, dataY);
+    if (aligned.length < 10) throw new Error(`คู่ข้อมูล aligned ได้แค่ ${aligned.length} จุด — ลองขยาย date range`);
+
+    const { slope, intercept, r2, r, residuals, rStd } = linReg(aligned);
+
+    // Update labels
+    const exchLabel = exchange === 'binance' ? 'BN' : 'OKX';
+    const typeShort = t => t === 'perp' ? 'PERP' : t === 'future' ? 'FUT' : 'SPOT';
+    document.getElementById('labelX').textContent = `${symX.toUpperCase()} ${typeShort(typeX)} [${exchLabel}]`;
+    document.getElementById('labelY').textContent = `${symY.toUpperCase()} ${typeShort(typeY)} [${exchLabel}]`;
+
+    // Stats
+    const fmt = (v, d=4) => v.toFixed(d);
+    document.getElementById('statSlope').textContent = fmt(slope);
+    document.getElementById('statIntercept').textContent = fmt(intercept, 4);
+    document.getElementById('statR2').textContent = fmt(r2, 4);
+    document.getElementById('statR').textContent = fmt(r, 4);
+    document.getElementById('statN').textContent = aligned.length;
+    document.getElementById('statStd').textContent = fmt(rStd, 4);
+
+    const sign = intercept >= 0 ? '+' : '';
+    document.getElementById('eqText').textContent = `${fmt(slope)}·X ${sign}${fmt(intercept,4)}`;
+    document.getElementById('eqBox').style.display = 'block';
+
+    // Regression line points
+    const xs = aligned.map(p => p.x);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const regLine = [
+      { x: minX, y: slope * minX + intercept },
+      { x: maxX, y: slope * maxX + intercept }
+    ];
+
+    // Scatter Chart
+    const canvasS = document.getElementById('scatterChart');
+    canvasS.style.display = 'block';
+    if (scatterChart) scatterChart.destroy();
+
+    scatterChart = new Chart(canvasS, {
+      type: 'scatter',
+      data: {
+        datasets: [
+          {
+            label: 'Price Pairs',
+            data: aligned.map(p => ({ x: p.x, y: p.y })),
+            backgroundColor: (ctx) => {
+              const i = ctx.dataIndex;
+              const frac = i / aligned.length;
+              // Color gradient: old = muted, new = accent
+              const r = Math.round(0 + frac * 0);
+              const g = Math.round(140 + frac * 89);
+              const b = Math.round(150 + frac * 45);
+              return `rgba(${r},${g},${b},${0.3 + frac * 0.5})`;
+            },
+            pointRadius: 3,
+            pointHoverRadius: 5,
+          },
+          {
+            label: `Regression: Y = ${fmt(slope)}X ${sign}${fmt(intercept,4)}`,
+            data: regLine,
+            type: 'line',
+            borderColor: '#ff6b35',
+            borderWidth: 2,
+            borderDash: [],
+            pointRadius: 0,
+            showLine: true,
+            fill: false,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 600 },
+        plugins: {
+          legend: {
+            labels: { color: '#4a6080', font: { family: 'Space Mono', size: 10 } }
+          },
+          tooltip: {
+            backgroundColor: '#0d1219',
+            borderColor: '#1a2535',
+            borderWidth: 1,
+            titleColor: '#00e5c3',
+            bodyColor: '#c8d8e8',
+            titleFont: { family: 'Space Mono', size: 10 },
+            bodyFont: { family: 'Space Mono', size: 10 },
+            callbacks: {
+              label: ctx => {
+                if (ctx.datasetIndex === 0) {
+                  const ts = new Date(aligned[ctx.dataIndex].t).toLocaleDateString();
+                  return [`X: ${ctx.parsed.x.toFixed(4)}`, `Y: ${ctx.parsed.y.toFixed(4)}`, ts];
+                }
+                return `Ŷ: ${ctx.parsed.y.toFixed(4)}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: {
+              display: true,
+              text: `${symX.toUpperCase()} Price`,
+              color: '#ff6b35',
+              font: { family: 'Space Mono', size: 10 }
+            },
+            ticks: { color: '#4a6080', font: { family: 'Space Mono', size: 9 } },
+            grid: { color: 'rgba(26,37,53,0.8)' }
+          },
+          y: {
+            title: {
+              display: true,
+              text: `${symY.toUpperCase()} Price`,
+              color: '#00e5c3',
+              font: { family: 'Space Mono', size: 10 }
+            },
+            ticks: { color: '#4a6080', font: { family: 'Space Mono', size: 9 } },
+            grid: { color: 'rgba(26,37,53,0.8)' }
+          }
+        }
+      }
+    });
+
+    // Residual Chart
+    const zScores = residuals.map(r => r / rStd);
+    const lastZ = zScores[zScores.length - 1];
+    document.getElementById('currentSpread').textContent =
+      `Latest Z-score: ${lastZ >= 0 ? '+' : ''}${lastZ.toFixed(3)}  |  StdDev: ${rStd.toFixed(4)}`;
+
+    const canvasR = document.getElementById('residualChart');
+    canvasR.style.display = 'block';
+    if (residualChart) residualChart.destroy();
+
+    const timestamps = aligned.map(p => new Date(p.t).toLocaleDateString('th-TH'));
+
+    residualChart = new Chart(canvasR, {
+      type: 'line',
+      data: {
+        labels: timestamps,
+        datasets: [
+          {
+            label: 'Residual (Z-score)',
+            data: zScores,
+            borderColor: (ctx) => {
+              const v = ctx.dataset.data[ctx.dataIndex];
+              return v > 0 ? '#00c896' : '#ff4560';
+            },
+            segment: {
+              borderColor: ctx => ctx.p0.parsed.y > 0 ? '#00c896' : '#ff4560'
+            },
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: true,
+            backgroundColor: (ctx) => {
+              const chart = ctx.chart;
+              const { ctx: c, chartArea } = chart;
+              if (!chartArea) return 'transparent';
+              const grad = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+              grad.addColorStop(0, 'rgba(0,200,150,0.15)');
+              grad.addColorStop(0.5, 'transparent');
+              grad.addColorStop(1, 'rgba(255,69,96,0.15)');
+              return grad;
+            },
+            tension: 0.2
+          },
+          {
+            label: '+1σ', data: new Array(zScores.length).fill(1),
+            borderColor: 'rgba(255,107,53,0.5)', borderDash: [4,4], borderWidth: 1,
+            pointRadius: 0, fill: false
+          },
+          {
+            label: '−1σ', data: new Array(zScores.length).fill(-1),
+            borderColor: 'rgba(255,107,53,0.5)', borderDash: [4,4], borderWidth: 1,
+            pointRadius: 0, fill: false
+          },
+          {
+            label: '+2σ', data: new Array(zScores.length).fill(2),
+            borderColor: 'rgba(255,69,96,0.4)', borderDash: [2,4], borderWidth: 1,
+            pointRadius: 0, fill: false
+          },
+          {
+            label: '−2σ', data: new Array(zScores.length).fill(-2),
+            borderColor: 'rgba(255,69,96,0.4)', borderDash: [2,4], borderWidth: 1,
+            pointRadius: 0, fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 400 },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0d1219',
+            borderColor: '#1a2535',
+            borderWidth: 1,
+            bodyColor: '#c8d8e8',
+            bodyFont: { family: 'Space Mono', size: 9 },
+            callbacks: {
+              label: ctx => `Z: ${ctx.parsed.y.toFixed(3)}  Residual: ${residuals[ctx.dataIndex].toFixed(4)}`
+            }
+          }
+        },
+        scales: {
+          x: {
+            ticks: {
+              color: '#4a6080', maxTicksLimit: 8,
+              font: { family: 'Space Mono', size: 8 }
+            },
+            grid: { display: false }
+          },
+          y: {
+            ticks: { color: '#4a6080', font: { family: 'Space Mono', size: 9 } },
+            grid: { color: 'rgba(26,37,53,0.8)' }
+          }
+        }
+      }
+    });
+
+    document.getElementById('loadingOverlay').style.display = 'none';
+
+  } catch (err) {
+    document.getElementById('loadingOverlay').style.display = 'none';
+    document.getElementById('emptyState').style.display = 'flex';
+    showError(err.message);
+  }
+
+  btn.disabled = false;
+}
+</script>
+
+</body>
+</html>
